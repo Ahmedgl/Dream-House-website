@@ -1,34 +1,73 @@
--- FAYOUM ESTATE — Supabase schema
-create extension if not exists pgcrypto;
-create table if not exists public.properties (
- id uuid primary key default gen_random_uuid(), title text not null, type text not null, area text not null,
- purpose text not null default 'بيع', price numeric not null default 0, price_text text, size numeric default 0, size_text text, category text, floor text,
- rooms int default 0, baths int default 0, status text default 'متاح', owner text, phone text, description text,
- source text, source_sheet text, source_row int, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
-);
-create table if not exists public.clients (
- id uuid primary key default gen_random_uuid(), name text not null, phone text not null, type text,
- budget numeric default 0, area text, status text default 'نشط', notes text,
- created_at timestamptz not null default now(), updated_at timestamptz not null default now()
-);
-alter table public.properties enable row level security; alter table public.clients enable row level security;
--- For a private office system, replace these temporary policies with authenticated-user policies after enabling Supabase Auth.
-drop policy if exists "properties_public_read" on public.properties;
-drop policy if exists "properties_public_write" on public.properties;
-drop policy if exists "clients_public_read" on public.clients;
-drop policy if exists "clients_public_write" on public.clients;
-create policy "properties_public_read" on public.properties for select using (true);
-create policy "properties_public_write" on public.properties for all using (true) with check (true);
-create policy "clients_public_read" on public.clients for select using (true);
-create policy "clients_public_write" on public.clients for all using (true) with check (true);
-create or replace function public.set_updated_at() returns trigger language plpgsql as $$ begin new.updated_at=now(); return new; end $$;
-drop trigger if exists properties_updated_at on public.properties; create trigger properties_updated_at before update on public.properties for each row execute function public.set_updated_at();
-drop trigger if exists clients_updated_at on public.clients; create trigger clients_updated_at before update on public.clients for each row execute function public.set_updated_at();
+-- DREAM HOUSE | Supabase setup
+-- Run this entire script once in Supabase SQL Editor.
+-- Data access is restricted to authenticated Supabase users. Disable public sign-ups in Auth settings.
 
--- Excel import support for existing databases
-alter table public.properties add column if not exists price_text text;
-alter table public.properties add column if not exists size_text text;
-alter table public.properties add column if not exists category text;
-alter table public.properties add column if not exists source text;
-alter table public.properties add column if not exists source_sheet text;
-alter table public.properties add column if not exists source_row int;
+create table if not exists public.dh_properties (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.dh_clients (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.dh_properties enable row level security;
+alter table public.dh_clients enable row level security;
+
+drop policy if exists "dh_properties_authenticated_access" on public.dh_properties;
+create policy "dh_properties_authenticated_access"
+on public.dh_properties for all to authenticated
+using (true) with check (true);
+
+drop policy if exists "dh_clients_authenticated_access" on public.dh_clients;
+create policy "dh_clients_authenticated_access"
+on public.dh_clients for all to authenticated
+using (true) with check (true);
+
+create or replace function public.dh_set_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists dh_properties_updated_at on public.dh_properties;
+create trigger dh_properties_updated_at
+before update on public.dh_properties
+for each row execute function public.dh_set_updated_at();
+
+drop trigger if exists dh_clients_updated_at on public.dh_clients;
+create trigger dh_clients_updated_at
+before update on public.dh_clients
+for each row execute function public.dh_set_updated_at();
+
+-- Public read is used only for property photos embedded in brochures.
+-- Upload/change/delete remain restricted to signed-in users.
+insert into storage.buckets (id, name, public)
+values ('dh-property-images', 'dh-property-images', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "dh_property_images_public_read" on storage.objects;
+create policy "dh_property_images_public_read"
+on storage.objects for select
+using (bucket_id = 'dh-property-images');
+
+drop policy if exists "dh_property_images_auth_insert" on storage.objects;
+create policy "dh_property_images_auth_insert"
+on storage.objects for insert to authenticated
+with check (bucket_id = 'dh-property-images');
+
+drop policy if exists "dh_property_images_auth_update" on storage.objects;
+create policy "dh_property_images_auth_update"
+on storage.objects for update to authenticated
+using (bucket_id = 'dh-property-images')
+with check (bucket_id = 'dh-property-images');
+
+drop policy if exists "dh_property_images_auth_delete" on storage.objects;
+create policy "dh_property_images_auth_delete"
+on storage.objects for delete to authenticated
+using (bucket_id = 'dh-property-images');

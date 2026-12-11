@@ -36,8 +36,8 @@
       <div class="login-panel-head"><div class="brand-mark"><span>DH</span></div><div><b>DREAM HOUSE</b><small>PRIVATE REAL ESTATE OFFICE</small></div></div>
       <div class="login-welcome"><span class="eyebrow">WELCOME BACK</span><h2>أهلاً بعودتك</h2><p>سجّل دخولك لمتابعة وإدارة أعمالك العقارية.</p></div>
       <div class="login-fields">
-        <label for="loginUser">اسم المستخدم</label><input id="loginUser" value="admin" autocomplete="username">
-        <label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" value="112203" autocomplete="current-password">
+        <label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" placeholder="name@example.com" autocomplete="username" required>
+        <label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" placeholder="كلمة مرور حساب Supabase" autocomplete="current-password" required>
         <button class="primary full" id="loginBtn">دخول إلى النظام <span>←</span></button>
       </div>
       <div class="login-panel-foot"><span>SECURE ACCESS</span><span>ENGINEER AHMED GALAL</span></div>
@@ -137,5 +137,7 @@
 <div id="pdfStage" aria-hidden="true"></div>
 <script src="pdf-engine.js"></script>
 <script src="imported-data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script src="app.js"></script>
 </body></html>
